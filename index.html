@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERLYTIC ER</title>
+<meta name="claude:search" content="An emergency department workspace demonstration with synthetic patients only. A clinician picks a patient from a queue sorted by review state, sees one next step, checks an explained DKA assessment on threshold scales or works through a stroke pathway with door-time targets, BE-FAST, NIHSS and an exclusion checklist, records a decision, reviews results, completes tasks and writes notes. White and ultramarine, with a list beside a patient workspace on wide screens and one column on phones. Also known as an ED tracking board or clinical dashboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0f1d);--soft:light-dark(#f4f3f8,#191a2d);--ink:light-dark(#15172b,#eeeefa);--mute:light-dark(#5a5c74,#a9abc6);--line:light-dark(#dcdbe6,#30324c);--brand:light-dark(#1b2372,#171c56);--act:light-dark(#2f43d8,#93a1ff);--on:light-dark(#fff,#0e0f1d);--red:light-dark(#c0122f,#ff8494);--redbg:light-dark(#fde9ec,#421420);--amb:light-dark(#8f4b00,#ffbd66);--ambbg:light-dark(#fff0d9,#3a2608)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light],:root[data-mode=light] body{color-scheme:light!important}:root[data-mode=dark],:root[data-mode=dark] body{color-scheme:dark!important}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif;display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+h2{font-size:18px;line-height:1.25}h3{font-size:16px;line-height:1.3}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:500}
+button:hover{border-color:var(--act)}button:disabled{opacity:.5;cursor:not-allowed}
+.pri{background:var(--act);border-color:var(--act);color:var(--on)}
+.txt{border:0;background:none;color:var(--act);padding-inline:8px}
+input,select,textarea{min-height:44px;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:92px;resize:vertical;display:block}
+label{display:block;font-weight:500;font-size:14px}label>*{margin-top:4px;font-weight:400;font-size:16px}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+small,.s{font-size:14px;color:var(--mute);font-weight:400}
+.n{font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{margin-left:auto}
+.r{color:var(--red)}.a{color:var(--amb)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>try{const m=localStorage.getItem('erlytic-mode');if(m==='dark'||m==='light')document.documentElement.dataset.mode=m}catch{}</script>
+</head>
+<body>
+<style>
+#top{background:var(--brand);color:#fff;display:flex;align-items:center;gap:8px;padding:6px 16px}
+#top h1{font-size:20px;font-weight:700;margin-right:16px}
+#top button{background:none;border-color:transparent;color:#fff}
+#top button:hover{background:#ffffff1f}
+#top nav{display:flex;gap:4px}#modebtn{padding:8px 11px;flex:none}#modebtn svg{display:block}
+#top nav [aria-current=page]{background:#fff;color:#1b2372}
+#top :focus-visible{outline-color:#fff}
+#demo{background:var(--soft);font-size:14px;padding:5px 16px;color:var(--mute)}
+@media(max-width:699px){
+#top nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--brand);padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around}
+#top nav button{flex:1}
+body{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))}
+#top h1{margin-right:auto}#top button{padding-inline:10px}}
+</style>
+<header id="top">
+<h1>ERLYTIC</h1>
+<nav aria-label="Main">
+<button data-a="view" data-v="patients">Patients</button><button data-a="view" data-v="pathways">Pathways</button><button data-a="view" data-v="activity">Activity</button>
+</nav>
+<button class="sp" data-a="role" id="rolebtn">ED Physician</button>
+<button data-a="controls">Simulate</button>
+<button data-a="mode" id="modebtn" aria-label="Switch to dark mode"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/><path id="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+</header>
+<p id="demo"><b>Demonstration.</b> Every patient is fictional. Not for clinical use.</p>
+<style>
+#main{min-height:0;overflow:hidden}
+.split{height:100%;display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr)}
+.pane{overflow-y:auto;height:100%;overscroll-behavior:contain}
+#list{border-right:1px solid var(--line)}
+.find{position:sticky;top:0;background:var(--bg);padding:12px 16px;display:flex;gap:8px;z-index:2}
+.grp{padding:12px 16px 6px;font-size:14px;font-weight:600;display:flex;justify-content:space-between}
+.pt{display:grid;grid-template-columns:60px minmax(0,1fr);width:100%;gap:12px;text-align:left;border:0;border-radius:0;padding:10px 16px;border-top:1px solid var(--line);font-weight:400;line-height:1.35}
+.pt:hover{background:var(--soft)}.pt[aria-current=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--act)}
+.bed{display:grid;place-content:center;border-radius:8px;background:var(--soft);font-weight:700;font-size:15px;min-height:56px;font-variant-numeric:tabular-nums}
+.pt[aria-current=true] .bed{background:var(--bg)}
+.pt .bed.L0,.id .bed.L0{background:#c0122f;color:#fff}.pt .bed.L1{background:var(--ambbg);color:var(--amb)}
+.pt b{font-size:17px;font-weight:600}.pt span:not(.bed){display:block}
+.id{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 20px 0}
+.id .who{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.id .bed{padding:0 12px}.id h2{font-size:26px;font-weight:700}
+.id .meta{display:flex;flex-wrap:wrap;gap:0 14px;font-size:14px;color:var(--mute)}
+.tabs{display:flex;gap:4px;margin-top:8px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding-inline:12px}
+.tabs [aria-selected=true]{border-color:var(--act);color:var(--act);font-weight:600}
+.body{padding:20px;display:grid;gap:28px;max-width:1080px}
+.next{background:var(--brand);color:#fff;border-radius:12px;padding:20px;display:grid;gap:12px}
+.next h3{font-size:24px;font-weight:700;line-height:1.2}
+.next small{color:#d5d8f7}.next.hot{background:light-dark(#a90f29,#6d1021)}.next.hot small{color:#ffdde2}
+.next button{background:#fff;color:#15172b;border-color:#fff}.next button.alt{background:none;color:#fff;border-color:#ffffff80}
+.next .txt{color:#fff}.next :focus-visible{outline-color:#fff}
+.next [aria-pressed=true]{box-shadow:0 0 0 3px #93a1ff}
+.next label{color:#fff}.next select,.next textarea{background:var(--bg);color:var(--ink)}
+.dom{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:6px 24px;padding:16px 0;border-top:1px solid var(--line)}
+.dom .st{font-weight:700}
+.gauge{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin-bottom:14px}
+.gauge:last-child{margin-bottom:0}
+.gauge strong{font-size:20px;line-height:1.2}
+.bar{grid-column:1/-1;position:relative;height:14px;border-radius:7px;background:var(--soft);margin-top:4px;overflow:hidden;border:1px solid var(--line)}
+.bar i{position:absolute;inset-block:0;background:light-dark(#f3b6bf,#74283a)}
+.bar.band i{background:light-dark(#c9cffa,#38418f)}
+.bar b{position:absolute;inset-block:0;width:6px;margin-left:-3px;background:var(--ink)}
+.gauge .th{grid-column:1/-1}
+.vit{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:12px}
+.vit div{border-top:3px solid var(--line);padding-top:6px}.vit strong{display:block;font-size:22px;line-height:1.2}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 16px}.kv dt{color:var(--mute)}
+.li{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.li>div{flex:1 1 220px}
+.li button.chk{width:44px;padding:0;flex:none}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 12px 10px 0;border-top:1px solid var(--line);vertical-align:top}th{font-size:14px;font-weight:500;color:var(--mute)}
+.scroll{overflow-x:auto}
+.back{display:none}
+.empty{padding:32px 20px;color:var(--mute)}
+@media(max-width:899px){.split{grid-template-columns:minmax(0,1fr)}.split.one #list{display:none}.split:not(.one) #det{display:none}#list{border:0}.back{display:inline-block;margin:-6px 0 4px -8px}.id{padding-inline:16px}.body{padding:16px}}
+@media(max-width:560px){.dom{grid-template-columns:minmax(0,1fr)}.id .who{grid-template-columns:auto minmax(0,1fr)}.id .who>.mv{grid-column:1/-1}.id h2{font-size:22px}.kv{grid-template-columns:96px minmax(0,1fr)}}
+.page{max-width:1080px;margin:auto;padding:24px 20px 48px;display:grid;gap:32px}
+.page>h2{font-size:32px;font-weight:700;line-height:1.05}
+.paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}
+.paths article{background:var(--soft);border-radius:12px;padding:20px;display:grid;gap:10px;align-content:start}
+.paths ul{list-style:disc;padding-left:20px}
+.flow{display:grid;gap:8px}.flow div{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) 28px;gap:12px;align-items:center}
+.flow i{height:18px;background:var(--act);border-radius:4px;display:block}
+dialog{border:0;border-radius:14px;padding:24px;width:min(520px,calc(100vw - 32px));max-height:85dvh;overflow:auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0b0c1caa}dialog form{display:grid;gap:14px}
+dialog pre{white-space:pre-wrap;font:inherit;background:var(--soft);padding:14px;border-radius:8px;margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#toast{position:fixed;z-index:9;right:16px;bottom:calc(72px + env(safe-area-inset-bottom,0px));left:16px;max-width:420px;margin-left:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 16px;display:flex;gap:12px;align-items:center}
+#toast[hidden]{display:none}#toast button{margin-left:auto;flex:none}
+.clk{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;gap:4px 16px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.clk .bar{grid-column:auto;margin:0;height:18px;border-radius:4px}.clk .bar i{background:var(--act)}.clk .bar.late i{background:light-dark(#b45f00,#ffbd66)}.clk .bar b{width:3px;margin-left:-1px}
+.clk strong{display:block;font-size:18px;line-height:1.25}
+input[type=radio]{width:22px;height:22px;min-height:0;margin:0;padding:0;accent-color:var(--act);flex:none}
+.q{border:0;border-top:1px solid var(--line);margin:0;padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+.q legend{float:left;padding:0;width:100%}.q p{grid-column:1/-1}
+.o{display:flex;gap:4px 14px;flex-wrap:wrap}.o label{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:400;font-size:16px}.o label>*{margin:0}
+.q.many{grid-template-columns:minmax(0,1fr)}.q.many .o{display:grid;gap:0}
+.warn{background:var(--ambbg);border-radius:8px;padding:12px 14px}
+.lnk{border:0;background:none;color:var(--act);min-height:0;padding:4px;margin:-4px 0;text-decoration:underline;text-underline-offset:3px;font-weight:500}
+.docpg{overflow:auto;background:var(--soft);border-radius:8px}.docpg img{display:block;width:100%;height:auto}.docpg.big img{width:220%}
+.docbar{position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2}
+dialog.wide{width:min(680px,calc(100vw - 24px))}
+.foot{position:sticky;bottom:-24px;background:var(--bg);padding:12px 0 24px;margin-bottom:-24px}
+@media(max-width:560px){.clk{grid-template-columns:minmax(0,1fr) auto}.clk .bar{grid-column:1/-1;grid-row:2}dialog{padding:18px}.foot{bottom:-18px;padding-bottom:18px;margin-bottom:-18px}}
+</style>
+<main id="main"></main>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<div id="toast" role="status" hidden></div>
+<script id="rules">
+/* Assessment rules, ported from the FastAPI module (rule version kept).
+   Reference: ADA Standards of Care 2026, section 16, table 16.1.
+   No dose, order, timing or probability logic. */
+const RULE='ada-2026-table16.1-demo-1';
+const UNITS={glucose:['mg/dL','mmol/L'],betaHydroxybutyrate:['mmol/L'],urineKetones:['+'],ph:['pH'],bicarbonate:['mmol/L','mEq/L'],diabetesHistory:['boolean'],potassium:['mmol/L','mEq/L'],sodium:['mmol/L','mEq/L']};
+function valid(k,e,at){
+  if(!e)return[null,'Not available'];
+  if(e.validity!=='VALID')return[null,'Marked '+String(e.validity).toLowerCase()];
+  if(e.value===null||e.value===undefined)return[null,'Value missing'];
+  if(!String(e.source||'').trim())return[null,'Source missing'];
+  if(!UNITS[k].includes(e.unit))return[null,'Unsupported unit'];
+  const c=Date.parse(e.collectedAt),r=Date.parse(e.resultedAt);
+  if(!(c<=r&&r<=at))return[null,'Invalid timestamp order or future result'];
+  if(k==='diabetesHistory')return typeof e.value==='boolean'?[e.value,null]:[null,'History requires yes or no'];
+  if(typeof e.value!=='number'||!isFinite(e.value))return[null,'Number required'];
+  if(e.value<0||(k==='ph'&&e.value>14))return[null,'Invalid measurement'];
+  if(k==='urineKetones'&&![0,1,2,3,4].includes(e.value))return[null,'Grade must be 0 to 4'];
+  return[e.value,null];
+}
+const alt=v=>v.includes(true)?'MET':v.includes(null)?'UNKNOWN':'NOT_MET';
+function assess(ev,at=Date.now()){
+  const v={},issues={};
+  for(const k in UNITS){const[x,err]=valid(k,ev[k],at);v[k]=x;if(err)issues[k]=err}
+  const t=(k,f)=>v[k]===null?null:f(v[k]);
+  const g=ev.glucose&&ev.glucose.unit==='mmol/L'?11.1:200;
+  const domains=[
+    {key:'diabetes',label:'High glucose or diabetes',status:alt([t('glucose',x=>x>=g),v.diabetesHistory]),criterion:'Glucose at least 200 mg/dL (11.1 mmol/L), or known diabetes'},
+    {key:'ketosis',label:'Ketosis',status:alt([t('betaHydroxybutyrate',x=>x>=3),t('urineKetones',x=>x>=2)]),criterion:'β-hydroxybutyrate at least 3.0 mmol/L, or urine ketones at least 2+'},
+    {key:'acidosis',label:'Metabolic acidosis',status:alt([t('ph',x=>x<7.3),t('bicarbonate',x=>x<18)]),criterion:'pH below 7.3, or bicarbonate below 18 mmol/L'}];
+  const st=domains.map(d=>d.status),met=st.every(s=>s==='MET');
+  return{domains,issues,values:v,
+    status:met?'CRITERIA_MET_PENDING_REVIEW':st.includes('MET')&&st.includes('UNKNOWN')?'SUSPECTED_DKA':'INSUFFICIENT_DATA',
+    outcome:met?'CRITERIA_MET':st.includes('UNKNOWN')?'INCOMPLETE':'NOT_ESTABLISHED',
+    euglycemic:met&&v.glucose!==null&&v.glucose<g};
+}
+function alertOf(p){
+  if(!p.ev)return{a:null,alert:null};
+  const a=assess(p.ev),d=p.decision&&p.decision.rev===p.rev?p.decision.action:null;
+  if(d)a.status={confirm:'PHYSICIAN_CONFIRMED',disagree:'PHYSICIAN_DISAGREED',evaluate:'FURTHER_EVALUATION_REQUIRED'}[d];
+  const alert=d==='confirm'?'CONFIRMED':a.outcome==='CRITERIA_MET'&&d!=='disagree'?'MET':['SUSPECTED_DKA','FURTHER_EVALUATION_REQUIRED'].includes(a.status)?'SUSPECTED':'NONE';
+  return{a,alert,d};
+}
+const MOVES={'Waiting for triage':['Under triage'],'Under triage':['Waiting for physician','Under assessment'],'Waiting for physician':['Under assessment'],'Under assessment':['Investigations pending','Results available','Awaiting disposition'],'Investigations pending':['Results available','Under assessment','Awaiting disposition'],'Results available':['Under assessment','Investigations pending','Awaiting disposition'],'Awaiting disposition':['Under assessment','Admitted','Discharged'],Admitted:[],Discharged:[]};
+const SCEN={criteria:{glucose:320,betaHydroxybutyrate:4.2,ph:7.22,bicarbonate:14,potassium:4.1},incomplete:{glucose:280,potassium:4.3},euglycemic:{glucose:155,betaHydroxybutyrate:3.8,ph:7.25,bicarbonate:16,potassium:4.4},alternative:{glucose:110,betaHydroxybutyrate:.4,urineKetones:0,ph:7.4,bicarbonate:24,potassium:4.2},potassium:{glucose:360,betaHydroxybutyrate:4.5,ph:7.2,bicarbonate:13,potassium:2.9},disagreement:{glucose:260,betaHydroxybutyrate:3.2,ph:7.28,bicarbonate:17,potassium:4}};
+/* Stroke checklist from a draft pathway (not yet approved).
+   It reports what is answered. It never recommends treatment and holds no doses. Unanswered is never "no". */
+const ABS=[['late','Onset or last known well more than 4.5 hours ago'],['haem','CT shows cerebral haemorrhage'],['sah','Presentation suggests subarachnoid haemorrhage, even if CT is normal'],['bp','BP above 185/110 that cannot be lowered'],['glu','Blood glucose below 2.7 mmol/L (49 mg/dL) that cannot be corrected'],['trauma','Significant head trauma, brain or spinal surgery in the last 3 months'],['ich','Previous intracranial haemorrhage'],['isc','Ischaemic stroke in the last 3 months'],['bleed','Active internal, gastrointestinal or urinary bleeding in the last 21 days'],['punc','Puncture of a non-compressible artery in the last 7 days'],['plt','Platelet count below 100 × 10⁹/L'],['hep','IV heparin in the last 48 hours with aPTT above 40 seconds'],['lmwh','Low molecular weight heparin at full (therapeutic) dose'],['inr','Warfarin with INR above 1.7'],['doac','Direct oral anticoagulant taken in the last 24 hours']];
+const REL=[['imp','Rapidly improving signs, or NIHSS below 4'],['avm','History of arteriovenous malformation or aneurysm'],['prof','Profound stroke: obtundation, fixed eye deviation and complete hemiplegia, or NIHSS above 24'],['asp','Established infarct with ASPECTS 5 or less'],['mi','Large myocardial infarction or pericarditis in the last 3 months'],['hyper','Blood glucose above 22.2 mmol/L (400 mg/dL)'],['surg','Major surgery or trauma in the last 14 days'],['liver','Bleeding disorder or liver failure'],['seiz','Seizure at onset with residual post-ictal deficit'],['preg','Pregnancy'],['endo','Presentation consistent with infective endocarditis or aortic dissection']];
+function strokeCheck(st,age,at=Date.now()){
+  const v={...st.abs};
+  v.late=st.lkw==='unknown'?'y':typeof st.lkw==='number'?((at-st.lkw)/36e5>4.5?'y':'n'):undefined;
+  v.haem=st.ct==='haem'?'y':st.ct?'n':undefined;
+  return{v,yes:ABS.filter(a=>v[a[0]]==='y'),open:ABS.filter(a=>!v[a[0]]),rel:REL.filter(a=>st.rel[a[0]]==='y'),relOpen:REL.filter(a=>!st.rel[a[0]]),adult:age>=18};
+}
+function decisionBlock(st,age,d){
+  const c=strokeCheck(st,age),L=d.type==='lysis'||d.type==='both',E=d.type==='evt'||d.type==='both';
+  if(!d.type)return'Choose a decision.';
+  if(L){
+    if(st.ct!=='none')return'Thrombolysis cannot be recorded until CT shows no haemorrhage or mimic.';
+    if(!c.adult)return'This pathway covers adults only.';
+    if(st.isch!=='y')return'Confirm an ischaemic stroke with a measurable deficit in the exclusion checklist.';
+    if(c.open.length)return c.open.length+' absolute exclusion question'+(c.open.length>1?'s are':' is')+' unanswered.';
+    const hard=c.yes.filter(a=>a[0]!=='late');if(hard.length)return'Absolute exclusion recorded: '+hard.map(a=>a[1]).join('; ')+'.';
+    if((c.yes.length||c.rel.length||st.dis==='n')&&!d.why)return'Explain the decision: '+[c.yes.length?'outside the 4.5 hour window':'',c.rel.length?'relative contraindication present':'',st.dis==='n'?'deficit recorded as non-disabling':''].filter(Boolean).join(', ')+'.';
+  }
+  if(E&&st.ct!=='none')return'EVT cannot be recorded until CT shows no haemorrhage or mimic.';
+  if(E&&!['ant','bas','oth'].includes(st.cta))return'EVT needs a vessel occlusion recorded on CTA.';
+  if((L||E)&&(!d.er||!d.neuro))return'Name both the ER consultant and the neurology consultant.';
+  if(!L&&!E&&!d.why)return'Write the reason.';
+  return'';
+}
+function measure(s,now=Date.now()){
+  const o={},v={diabetesHistory:s!=='alternative',sodium:138,...SCEN[s]},u={glucose:'mg/dL',ph:'pH',diabetesHistory:'boolean',urineKetones:'+'};
+  for(const k in v)o[k]={value:v[k],unit:u[k]||'mmol/L',source:k==='diabetesHistory'?'Synthetic history':'Synthetic laboratory',collectedAt:new Date(now-3e5).toISOString(),resultedAt:new Date(now).toISOString(),validity:'VALID'};
+  return o;
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10),now=()=>Date.now();
+const ROLES=['ED Physician','ED Consultant','Triage Nurse','ED Nurse','Laboratory Staff','Radiology Staff','Clinical Governance Reviewer','System Administrator','Auditor'];
+const CLI=ROLES.slice(0,4),PHY=ROLES.slice(0,2),SIM=[...CLI,...ROLES.slice(4,6),'System Administrator'],GOV=['Clinical Governance Reviewer','System Administrator'];
+const REASONS=['Alternative diagnosis suspected','Incorrect patient data','Outdated result','Missing clinical information','Guideline interpretation concern','Other reason'];
+const NOTES=['Physician','Triage','Nursing','History','Vitals','Checklist','Investigation','Medication Documentation','Handover','Admission/Transfer','Discharge','AMA'];
+const SCN={criteria:'All three criteria met',incomplete:'Incomplete data',euglycemic:'Met with lower glucose (euglycemic)',alternative:'Criteria not established',potassium:'Criteria met, abnormal potassium',disagreement:'Borderline values, for a disagreement'};
+const KEY={glucose:'Glucose',betaHydroxybutyrate:'β-hydroxybutyrate',urineKetones:'Urine ketones',ph:'Venous pH',bicarbonate:'Bicarbonate',potassium:'Potassium',sodium:'Sodium',diabetesHistory:'Known diabetes'};
+const DEC={confirm:'DKA confirmed',disagree:'Disagreed with assessment',evaluate:'Further evaluation requested'};
+const ALG={ALLERGY_PRESENT:'Allergy',NO_KNOWN_ALLERGIES:'No known allergies',UNKNOWN:'Allergies unknown',NOT_DOCUMENTED:'Allergies not documented',PENDING_RECONCILIATION:'Allergies need reconciliation'};
+const RST={RECEIVED:'New',VIEWED:'Viewed, not acknowledged',ACKNOWLEDGED:'Acknowledged',ACTION_DOCUMENTED:'Action documented',ESCALATED:'Escalated, not acknowledged'};
+const can=l=>l.includes(S.role),open=r=>!['ACKNOWLEDGED','ACTION_DOCUMENTED'].includes(r.status);
+const clock=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const stamp=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const ago=t=>{const m=Math.max(0,Math.round((now()-t)/6e4));return m<60?m+' min':m<1440?Math.floor(m/60)+' h '+m%60+' min':Math.floor(m/1440)+' d'};
+const fmt=(k,e)=>!e||e.value===null?'Missing':k==='diabetesHistory'?(e.value?'Yes':'No'):k==='urineKetones'?e.value+'+':k==='ph'?e.value.toFixed(2):String(e.value);
+const unit=(k,e)=>e&&!['ph','diabetesHistory','urineKetones'].includes(k)?e.unit:'';
+
+function report(kind,sev,by){return{id:uid(),kind,sev,name:{Laboratory:'Laboratory report',Imaging:'Imaging report',ECG:'ECG report'}[kind],status:'RECEIVED',at:now(),by,src:{Laboratory:'Mock LIS',Imaging:'Mock RIS/PACS',ECG:'Mock ECG'}[kind],trail:[]}}
+function dka(i,s){
+  const names=['أحمد عبدالله العتيبي','نورة محمد القحطاني','خالد فهد الدوسري','فاطمة سعد الشهري','محمد صالح الحربي','سارة أحمد المطيري','عبدالله ناصر القحطاني','منيرة خالد الغامدي'];
+  return{id:'d'+uid(),name:names[i%8],mrn:'SYN-'+String(i+1).padStart(4,'0'),bed:'E-'+String(i+1).padStart(2,'0'),age:24+i*4%64,sex:i%2?'Female':'Male',arrival:now()-(25+i*7)*6e4,status:'Under assessment',complaint:s==='alternative'?'Abdominal discomfort':'Nausea, fatigue and thirst',physician:'Dr. Demo',history:s==='alternative'?'No diabetes recorded':'Diabetes recorded',symptoms:'Nausea and reduced oral intake',meds:'Not reconciled',allergy:'NOT_DOCUMENTED',allergies:'',vit:{hr:104,bp:'118/74',rr:22,t:37.1,o:98,at:now()-12e5},ev:measure(s),hist:[],rev:1,isNew:true,decision:null,fb:[],reports:[],notes:[],
+  tasks:['Review diagnostic evidence','Review differences between sources'].map(t=>({id:uid(),t,role:'ED Physician'}))};
+}
+function gen(a){
+  const[name,age,sex,complaint,bed,status,mins,al,rep]=a;
+  return{id:'g'+uid(),name,mrn:'DEMO-'+(10001+a[9]),bed,age,sex,arrival:now()-mins*6e4,status,complaint,physician:'Dr. Sam Carter',history:a[9]?'Not documented':'Hypertension',symptoms:'',meds:'Not reconciled',allergy:al?'ALLERGY_PRESENT':'NOT_DOCUMENTED',allergies:al,vit:{hr:88,bp:'138/84',rr:18,t:36.8,o:98,at:now()-mins*6e4},ev:null,hist:[],rev:1,isNew:false,decision:null,fb:[],reports:rep?[report(...rep,'Synthetic feed')]:[],notes:[],
+  tasks:[['Confirm patient identity','ED Nurse'],['Document initial assessment','ED Physician'],['Review available results','ED Physician'],['Complete clinical handover','ED Physician']].map(([t,role],i)=>({id:uid(),t,role,...(i||status==='Waiting for triage'?{}:{done:now()-mins*3e4,by:'ED Nurse'})}))};
+}
+const STP=['Acute ischaemic stroke','Neurology',29,['Clinical approval is pending','Differences between source documents need a clinical owner']];
+const blank=()=>({bf:{},lkw:null,gl:'',bp:'',dis:'',mrs:'',drug:'',nih:{},nihs:[],fe:{},t:{},ct:'',aspects:'',cta:'',perf:'',isch:'',abs:{},rel:{},dec:null,fb:[],mod:0});
+function strokes(){
+  const no=l=>Object.fromEntries(l.filter(a=>!['late','haem'].includes(a[0])).map(a=>[a[0],'n'])),m=6e4,N=now();
+  const a=gen(['Jordan Ellis',71,'Male','Sudden right arm weakness and slurred speech','RES-02','Under assessment',22,'',null,3]),b=gen(['ريم سعد الزهراني',63,'Female','Sudden left-sided weakness','RES-03','Results available',41,'',null,89]);
+  a.vit.bp='168/92';b.vit.bp='172/94';
+  a.st={...blank(),bf:{B:'n',E:'n',F:'y',A:'y',S:'y'},lkw:N-75*m,gl:'118',bp:'168/92',dis:'y',mrs:'0',drug:'None known',nihs:[{t:a.arrival+9*m,s:9,by:'ED Physician'}],t:{triage:a.arrival+2*m,code:a.arrival+4*m,doc:a.arrival+8*m}};
+  b.st={...blank(),bf:{B:'n',E:'y',F:'y',A:'y',S:'y'},lkw:N-110*m,gl:'134',bp:'172/94',dis:'y',mrs:'1',drug:'None known',nihs:[{t:b.arrival+9*m,s:14,by:'ED Physician'}],t:{triage:b.arrival+3*m,code:b.arrival+5*m,doc:b.arrival+7*m,ct:b.arrival+21*m,rep:b.arrival+38*m},ct:'none',aspects:'8',cta:'ant',perf:'y',isch:'y',abs:no(ABS),rel:no(REL)};
+  return[a,b];
+}
+const BF=[['B','Balance','sudden loss of balance or coordination'],['E','Eyes','sudden vision loss or double vision'],['F','Face','one side droops'],['A','Arm or leg','sudden weakness or drift'],['S','Speech','slurred, strange or confused']];
+const LIMB=['No drift','Drift, does not hit bed','Some effort against gravity','No effort against gravity','No movement'];
+const NIH=[['1a','Level of consciousness',['Alert','Drowsy','Stuporous','Coma']],['1b','Questions: month and age',['Both right','One right','None right']],['1c','Commands: eyes and grip',['Both right','One right','None right']],['2','Best gaze',['Normal','Partial gaze palsy','Forced deviation']],['3','Visual fields',['No loss','Partial hemianopia','Complete hemianopia','Bilateral']],['4','Facial palsy',['Normal','Minor','Partial','Complete']],['5a','Left arm',LIMB],['5b','Right arm',LIMB],['6a','Left leg',LIMB],['6b','Right leg',LIMB],['7','Limb ataxia',['Absent','One limb','Two limbs']],['8','Sensory',['Normal','Mild to moderate loss','Severe or total loss']],['9','Best language',['No aphasia','Mild to moderate','Severe','Mute or global']],['10','Dysarthria',['Normal','Mild to moderate','Severe']],['11','Extinction or inattention',['None','One modality','Profound, or more than one']]];
+const FE=[['face','Face',['Both sides move equally','One side droops']],['arm','Arm weakness',['Stays up more than 10 seconds','Drifts down in under 10 seconds','Falls rapidly or no movement']],['sp','Speech changes',['Names items and follows command','Expressive or receptive deficit','Both deficits']],['eye','Eye deviation',['None','Difficulty looking to one side','Eyes fixed to one side']],['neg','Denial or neglect',['Recognises weak arm','Fails one question','Fails both']]];
+const SDEC={lysis:'Thrombolysis',evt:'Thrombectomy (EVT)',both:'Thrombolysis and EVT',none:'No reperfusion',exit:'Left the ischaemic stroke pathway'};
+const CTR={none:'No haemorrhage or mimic',haem:'Haemorrhage',mimic:'Stroke mimic'},CTA={ant:'Anterior large vessel occlusion',bas:'Basilar occlusion',oth:'Other vessel occlusion',none:'No occlusion'};
+function fresh(){
+  const pts=[...['criteria','incomplete','euglycemic','alternative','potassium','disagreement','incomplete','alternative'].map((s,i)=>dka(i,s)),
+  ...[['Alex Morgan',58,'Male','Chest pain','A-01','Results available',135,'Penicillin',['Laboratory','REVIEW'],0],['Jamie Parker',64,'Female','Chest pain, STEMI simulation','RES-01','Under assessment',123,'',['ECG','CRITICAL'],1],['Casey Brooks',26,'Male','General assessment','B-02','Waiting for physician',87,'',null,4],['Riley Hayes',45,'Female','Abdominal discomfort','B-04','Under triage',75,'',null,5],['Avery Quinn',39,'Male','General assessment','WAIT','Waiting for triage',63,'',null,6],['Morgan Lane',52,'Female','Follow-up assessment','B-01','Awaiting disposition',51,'',null,7]].map(gen)];
+  pts[3].isNew=false;pts[7].isNew=false;pts.push(...strokes());
+  return{v:1,k2:1,doc:null,role:'ED Physician',view:'patients',tab:'now',sel:pts.find(p=>p.st).id,one:false,q:'',f:'all',dr:{},pts,
+  log:pts.map(p=>({t:p.arrival,who:'Registration',p:p.id,x:'Patient arrived'})).sort((a,b)=>b.t-a.t),
+  paths:[['Adult DKA','Emergency medicine',9,['Insulin-rate notation needs verification','Glucose unit notation needs verification','Companion ICU pathway is missing']],['STEMI and thrombolysis','Cardiology',9,['LVEF wording differs between documents','Overlaps with the chest pain pathway']],['Chest pain management','Cardiology',9,['LVEF wording differs between documents','Overlaps with the STEMI pathway','Printed page labels differ from the page count']],STP].map(([n,s,pg,is])=>({id:uid(),n,s,pg,is,st:'DRAFT',c:''})),
+  con:[['Mock EHR',0],['Mock LIS',0],['Mock RIS/PACS',0],['Mock ECG',0]].map(([n,c])=>({n,c,t:now()}))};
+}
+function migrate(){if(S.k2)return;const[a,b]=strokes(),j=S.pts.findIndex(p=>p.mrn==='DEMO-10004'&&p.name==='Jordan Ellis');
+  if(j>=0){const o=S.pts[j],same=S.log.filter(l=>l.p===o.id).length<=1;if(same)S.pts[j]={...a,id:o.id};else o.st=blank()}else S.pts.push(a);
+  S.pts.push(b);S.log.unshift({t:b.arrival,who:'Registration',p:b.id,x:'Patient arrived'});S.log.sort((x,y)=>y.t-x.t);
+  const w=S.paths.find(p=>p.n==='Primary stroke management');if(w)[w.n,w.s,w.pg,w.is]=STP;
+  S.sel=S.pts[j>=0?j:S.pts.length-2].id;S.tab='now';S.view='patients';S.doc=null;S.k2=1}
+let S;const KS='erlytic-demo-v1';
+const save=()=>{try{localStorage.setItem(KS,JSON.stringify(S))}catch{}};
+const P=()=>S.pts.find(p=>p.id===S.sel),log=(x,p)=>S.log.unshift({t:now(),who:S.role,p,x});
+
+const since=(p,t)=>Math.max(0,Math.round((t-p.arrival)/6e4));
+function strokeStep(p){
+  const st=p.st,c=strokeCheck(st,p.age),any=Object.values(st.bf).includes('y'),X=(l,t,s,a,b,id)=>({l,k:'stroke',t,s,a,b,id});
+  if(st.dec){
+    if(st.mod>st.dec.t)return X(0,'Stroke evidence changed, review the decision','Information was edited after the decision was recorded.','sdec','Review decision');
+    if(st.dec.type==='exit')return null;
+    if(['lysis','both'].includes(st.dec.type)&&!st.t.needle)return X(0,'Thrombolysis decided, needle time not recorded','Record the time the bolus starts.','stime','Record needle time now','needle');
+    if(!st.t.swallow)return X(1,'Swallow screen not recorded','The pathway requires it before any food, drink or oral medicine.','stime','Record screen done now','swallow');
+    return null;
+  }
+  if(st.ct==='haem'||st.ct==='mimic')return X(0,st.ct==='haem'?'Haemorrhage on CT, exit this pathway':'Stroke mimic, exit this pathway','The ischaemic stroke pathway no longer applies.','sdec','Record exit');
+  if(BF.some(b=>!st.bf[b[0]])||!st.lkw||!st.gl)return X(0,'Stroke triage not complete','Record BE-FAST, last known well and glucose.','striage','Open triage');
+  if(!any)return X(1,'BE-FAST negative','No sign was recorded. A physician can still continue, or close the assessment.','sdec','Close or continue');
+  if(+st.gl<80&&!st.t.code)return X(0,'Low glucose, correct and reassess first','Glucose '+st.gl+' mg/dL. Correct low glucose before Code Stroke. The 80 mg/dL line comes from a draft pathway.','striage','Enter new glucose');
+  if(!st.t.code)return X(0,'Code Stroke not activated','BE-FAST is positive.','stime','Activate Code Stroke now','code');
+  if(!st.t.doc)return X(0,'Physician assessment not recorded','Target: within 10 minutes of arrival.','stime','Record seen now','doc');
+  if(!st.nihs.length)return X(0,'NIHSS not recorded','Do not delay CT for this score.','snih','Score NIHSS');
+  if(!st.t.ct)return X(0,'CT not completed','Target: within 25 minutes of arrival. Do not wait for creatinine.','stime','Record CT done now','ct');
+  if(!st.ct)return X(0,'CT result not recorded','Is there haemorrhage or a mimic?','simg','Enter CT result');
+  if(c.open.length||!st.isch)return X(0,'Exclusion checklist not complete',(c.open.length+(st.isch?0:1))+' question'+(c.open.length+(st.isch?0:1)>1?'s':'')+' left to answer.','sexc','Open checklist');
+  return X(0,'Reperfusion decision needed',c.yes.length?'Absolute exclusion recorded: '+c.yes.map(a=>a[1]).join('; ')+'.':'No absolute exclusion recorded.'+(c.rel.length?' Relative contraindications: '+c.rel.length+'.':'')+(st.cta&&st.cta!=='none'?' '+CTA[st.cta]+'.':''),'sdec','Record decision');
+}
+/* The single next step for a patient. Order follows review state only. */
+function need(p){
+  const{a,alert,d}=alertOf(p),reps=p.reports.filter(open),crit=reps.find(r=>r.sev==='CRITICAL');
+  if(['Admitted','Discharged'].includes(p.status)&&!reps.length&&!(alert==='MET'&&!d)&&!(p.st&&!p.st.dec))return{l:3,t:p.status};
+  if(crit)return{l:0,k:'report',r:crit,t:'Critical '+(crit.kind==='ECG'?'ECG':crit.kind.toLowerCase())+' result'};
+  if(alert==='MET'&&!d)return{l:0,k:'dka',t:'DKA criteria met, decision needed'};
+  const sk=p.st&&strokeStep(p);if(sk)return sk;
+  if(reps[0])return{l:1,k:'report',r:reps[0],t:'New '+(reps[0].kind==='ECG'?'ECG':reps[0].kind.toLowerCase())+' result'};
+  if(p.isNew&&!d)return{l:1,k:'seen',t:alert==='SUSPECTED'?'DKA suspected, data incomplete':'New results to review'};
+  const task=p.tasks.find(t=>!t.done&&t.role===S.role);
+  const lab=p.st?.dec?'Stroke: '+SDEC[p.st.dec.type].toLowerCase().replace('evt','EVT'):alert==='CONFIRMED'?'DKA confirmed by physician':d==='evaluate'?'Further evaluation requested':d==='disagree'?'Physician disagreed':alert==='SUSPECTED'?'DKA suspected, data incomplete':'';
+  return{l:2,k:task?'task':'',task,t:lab||(task?task.t:p.status),lab};
+}
+const opts=(l,v)=>l.map(o=>{const[a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}"${a===v?' selected':''}>${esc(b)}</option>`}).join('');
+
+function list(){
+  const norm=s=>s.toLowerCase().replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه'),q=norm(S.q.trim());
+  const rows=S.pts.map(p=>({p,n:need(p),al:alertOf(p).alert})).filter(({p,al})=>(!q||norm([p.name,p.mrn,p.bed,p.complaint].join(' ')).includes(q))&&(S.f==='all'||(S.f==='stroke'?!!p.st:S.f==='dka'?['MET','SUSPECTED','CONFIRMED'].includes(al):S.f==='mine'?p.tasks.some(t=>!t.done&&t.role===S.role):p.status===S.f)));
+  const G=['Needs a decision','New to review','In progress','Left the department'];
+  return G.map((g,i)=>{const r=rows.filter(x=>x.n.l===i).sort((a,b)=>(b.n.k==='stroke')-(a.n.k==='stroke')||a.p.arrival-b.p.arrival);return r.length?`<section><h3 class="grp"><span>${g}</span><span class="n">${r.length}</span></h3>${r.map(({p,n,al})=>`<button class="pt" data-a="open" data-id="${p.id}" aria-current="${p.id===S.sel}"><span class="bed L${n.l}">${esc(p.bed)}</span><span><b dir="auto" style="display:block;text-align:left">${esc(p.name)}</b><span class="s">${p.age}, ${esc(p.sex.toLowerCase())} · ${esc(p.complaint)}</span><span class="${n.l===0?'r':n.l===1||al==='SUSPECTED'?'a':'s'}" style="font-weight:500;font-size:14px">${esc(n.t)}</span></span></button>`).join('')}</section>`:''}).join('')||`<p class="empty">No patient matches. <button class="txt" data-a="clear">Show all patients</button></p>`;
+}
+function gauge(p,k,lo,hi,th,side){
+  const e=p.ev[k],a=assess(p.ev),v=a.values[k],pc=x=>Math.max(1,Math.min(99,(x-lo)/(hi-lo)*100));
+  const zone=side==='band'?`left:${pc(th[0])}%;right:${100-pc(th[1])}%`:side==='>'?`left:${pc(th)}%;right:0`:`left:0;right:${100-pc(th)}%`;
+  const cap=side==='band'?`Display range ${th[0].toFixed(1)} to ${th[1].toFixed(1)}`:side==='>'?`Criterion: ${k==='betaHydroxybutyrate'?'3.0':th} or more`:`Criterion: below ${th}`;
+  return`<div class="gauge"><span>${KEY[k]}</span><strong class="n ${v===null?'a':''}">${v===null?'Missing':fmt(k,e)} <small>${v===null?'':unit(k,e)}</small></strong><div class="bar ${side==='band'?'band':''}" aria-hidden="true"><i style="${zone}"></i>${v===null?'':`<b style="left:${pc(v)}%"></b>`}</div><small class="th">${cap}${v===null?'. '+esc(a.issues[k])+', not counted as normal':', resulted '+clock(e.resultedAt)}</small></div>`;
+}
+function dkaView(p){
+  const{a,d}=alertOf(p),T={MET:['Met','r'],NOT_MET:['Not met',''],UNKNOWN:['Missing data','a']};
+  const g={diabetes:gauge(p,'glucose',0,500,200,'>')+`<p class="s">Known diabetes: ${fmt('diabetesHistory',p.ev.diabetesHistory)}</p>`,ketosis:gauge(p,'betaHydroxybutyrate',0,8,3,'>')+(p.ev.urineKetones?`<p class="s">Urine ketones: ${fmt('urineKetones',p.ev.urineKetones)}</p>`:''),acidosis:gauge(p,'ph',6.9,7.5,7.3,'<')+gauge(p,'bicarbonate',4,30,18,'<')};
+  const met=a.domains.filter(x=>x.status==='MET').length,k=a.values.potassium;
+  const line=a.outcome==='CRITERIA_MET'?(d==='confirm'?'All three criteria are met and a physician confirmed DKA.':'All three criteria are met. This is not a diagnosis until a physician confirms it.'):a.outcome==='INCOMPLETE'?`${met} of 3 criteria met. Data is missing, so DKA is neither established nor ruled out.`:`${met} of 3 criteria met. DKA is not established from this data, and not ruled out.`;
+  return`<section><h2>DKA assessment</h2><p style="margin:4px 0 14px">${line}${a.euglycemic?' Glucose is below 200 mg/dL, which does not exclude DKA.':''}</p>
+  ${a.domains.map(x=>`<div class="dom"><div><h3>${x.label}</h3><span class="st ${T[x.status][1]}">${T[x.status][0]}</span><p class="s">${x.criterion}</p></div><div>${g[x.key]}</div></div>`).join('')}
+  <div class="dom"><div><h3>Potassium</h3><span class="st ${k===null||k<3.5||k>5?k===null?'a':'r':''}">${k===null?'Missing data':k<3.5||k>5?'Outside range, review':'Within range'}</span><p class="s">Shown for review. Not a DKA criterion.</p></div><div>${gauge(p,'potassium',2,7,[3.5,5],'band')}</div></div>
+  <p class="s" style="border-top:1px solid var(--line);padding-top:12px">Reference: <a style="color:var(--act)" href="https://doi.org/10.2337/dc26-S016" target="_blank" rel="noopener">ADA Standards of Care 2026, section 16, table 16.1</a>. Evidence set ${p.rev}. No doses, orders or treatment advice are given.</p></section>`;
+}
+function decide(p,D){
+  const c=D.act;
+  return`<div class="row" role="group" aria-label="Decision">${[['confirm','Confirm DKA'],['disagree','Disagree'],['evaluate','Evaluate further']].map(([k,l])=>`<button data-a="pick" data-v="${k}" aria-pressed="${c===k}">${l}</button>`).join('')}</div>
+  ${c?`<div style="display:grid;gap:12px">${c==='disagree'?`<label>Reason (required)<select id="reason" data-d="reason"><option value="">Choose a reason</option>${opts(REASONS,D.reason)}</select></label>`:''}<label>Explanation (optional)<textarea id="why" data-d="why" maxlength="2000">${esc(D.why)}</textarea></label><div class="row"><button data-a="decide">Record: ${esc({confirm:'confirm DKA',disagree:'disagree',evaluate:'evaluate further'}[c])}</button><button class="txt" data-a="pick" data-v="">Cancel</button></div></div>`:''}`;
+}
+function nextCard(p){
+  const n=need(p),D=S.dr[p.id]||{},phy=can(PHY);let b='',s='',t=n.t;
+  if(n.k==='dka'){t='DKA criteria are met. Do you agree?';s='Three of three criteria met. Check the evidence below, then record your decision.';b=phy?decide(p,D):'<small>A physician must record this decision.</small>'}
+  else if(n.k==='stroke'){const ok=can(['striage','stime','snih'].includes(n.a)?CLI:PHY);s=n.s;b=ok?`<div class="row"><button data-a="${n.a}" data-id="${n.id||''}">${n.b}</button><small class="n">${since(p,now())} min since arrival</small></div>`:`<small>${can(CLI)?'A physician must do this step.':'Your role cannot record this step.'}</small>`}
+  else if(n.k==='report'){s=`Received ${clock(n.r.at)} from ${n.r.src}. ${RST[n.r.status]}.`;b=`<div class="row"><button data-a="result" data-id="${n.r.id}">Open result</button></div>`}
+  else if(n.k==='seen'){const m=Object.keys(assess(p.ev).issues).filter(k=>['betaHydroxybutyrate','ph','bicarbonate','glucose'].includes(k));s=m.length?'Missing: '+m.map(k=>KEY[k]).join(', ')+'.':'Check the values below.';b=can(CLI)?`<div class="row"><button data-a="seen">Mark results reviewed</button>${phy?'<button class="alt" data-a="pickfrom">Record a decision</button>':''}</div>${D.act&&phy?decideOther(D):''}`:''}
+  else if(n.k==='task'){t=n.task.t;s=(n.lab?n.lab+'. ':'')+'Next open task for your role.';b=`<div class="row"><button data-a="task" data-id="${n.task.id}">Mark done</button></div>`}
+  else{t=n.l===3?'Patient '+p.status.toLowerCase():n.lab||'Nothing waiting for you';s='No open review or task for '+S.role+'.'}
+  return`<section class="next ${n.l===0?'hot':''}"><div><h3>${esc(t)}</h3><small>${esc(s)}</small></div>${b}</section>`;
+}
+const decideOther=D=>`<div style="display:grid;gap:12px"><label>Decision<select id="act2" data-d="act2">${opts([['evaluate','Evaluate further'],['disagree','Disagree with assessment']],D.act)}</select></label>${D.act==='disagree'?`<label>Reason (required)<select id="reason" data-d="reason"><option value="">Choose a reason</option>${opts(REASONS,D.reason)}</select></label>`:''}<label>Explanation (optional)<textarea id="why" data-d="why" maxlength="2000">${esc(D.why)}</textarea></label><div class="row"><button data-a="decide">Record decision</button><button class="txt" data-a="pick" data-v="">Cancel</button></div></div>`;
+
+function clk(p,k,l,goal){
+  const st=p.st,t=st.t[k],na=k==='needle'&&st.dec&&!['lysis','both'].includes(st.dec.type),e=since(p,t||now()),late=e>goal,stop=!t&&(na||st.dec?.type==='exit'),lock=k==='needle'&&!['lysis','both'].includes(st.dec?.type);
+  return`<div class="clk"><div>${l}<br><small>Target ${goal} min</small></div><div class="bar ${late&&!stop?'late':''}" aria-hidden="true">${stop?'':`<i style="left:0;width:${Math.min(100,e/90*100)}%${t?'':';opacity:.45'}"></i>`}<b style="left:${goal/90*100}%"></b></div><div class="row n" style="justify-content:flex-end"><strong class="${late&&!stop?'a':''}">${stop?'Not needed':t?e+' min':'Not yet'}</strong>${stop?'':t?`<button data-a="sedit" data-id="${k}" aria-label="Edit time: ${l}" ${can(CLI)?'':'disabled'}>${clock(t)}</button>`:`<button data-a="stime" data-id="${k}" aria-label="Record now: ${l}" ${can(CLI)&&!lock?'':'disabled'}>Now</button>`}</div></div>`;
+}
+function strokeView(p){
+  const st=p.st,c=strokeCheck(st,p.age,st.dec?st.dec.t:now()),pos=BF.filter(b=>st.bf[b[0]]==='y').map(b=>b[1].toLowerCase()),n=st.nihs[0],h=typeof st.lkw==='number'?(now()-st.lkw)/36e5:null,ans=ABS.length-c.open.length;
+  const fe=Object.values(st.fe),L=st.dec&&['lysis','both'].includes(st.dec.type),E=st.dec&&['evt','both'].includes(st.dec.type);
+  const rows=[['Triage',BF.every(b=>st.bf[b[0]])?(pos.length?'BE-FAST positive: '+pos.join(', '):'BE-FAST negative')+`. Glucose ${st.gl?esc(st.gl)+' mg/dL':'not recorded'}. BP ${esc(st.bp)||'not recorded'}.`:'Not complete','striage',CLI],
+  ['Physician assessment',st.dis?`${st.dis==='y'?'Disabling':'Non-disabling'} deficit. Pre-stroke mRS ${st.mrs||'not recorded'}. Blood thinners: ${esc(st.drug)||'not recorded'}.`:'Not recorded','sphy',PHY],
+  ['NIHSS',(n?`<b>${n.s}</b> of 42 at ${clock(n.t)} by ${n.by}`+(st.nihs[1]?`. Before: ${st.nihs.slice(1,4).map(x=>x.s+' at '+clock(x.t)).join(', ')}`:''):'Not scored')+(Object.keys(st.nih).length?`. New score started, ${Object.keys(st.nih).length} of 15 answered`:''),'snih',CLI,n?'Score again':''],
+  ['FAST-ED, optional',fe.length===5?`<b>${fe.reduce((a,b)=>a+ +b,0)}</b> of 9. 4 or more suggests a large vessel occlusion.`:fe.length?fe.length+' of 5 answered':'Not scored','sfe',CLI],
+  ['Imaging',st.ct?`CT: ${CTR[st.ct].toLowerCase()}. ASPECTS ${st.aspects||'not reported'}. CTA: ${st.cta?CTA[st.cta].toLowerCase():'not reported'}.${st.perf?' Perfusion mismatch: '+(st.perf==='y'?'yes':'no')+'.':''}`:'No result recorded','simg',PHY],
+  ['Thrombolysis exclusions',`${ans} of 15 absolute answered${c.yes.length?`. <b class="r">Present: ${c.yes.map(a=>a[1]).join('; ')}</b>`:c.open.length?'':', none present'}. Relative: ${c.rel.length?`<b class="a">${c.rel.map(a=>a[1]).join('; ')}</b>`:c.relOpen.length?c.relOpen.length+' unanswered':'none present'}.`,'sexc',PHY]];
+  return`<section><h2>Stroke clock</h2><p style="margin:4px 0 12px">${h===null?st.lkw==='unknown'?'Onset unknown or on waking. The 4.5 hour window cannot be confirmed.':'Last known well is not recorded.':`Last known well ${stamp(st.lkw)}, ${ago(st.lkw)} ago. ${h<=4.5?'4.5 hours is reached at '+clock(st.lkw+4.5*36e5)+'.':'More than 4.5 hours have passed.'}`}</p>
+  ${clk(p,'doc','Seen by physician',10)}${clk(p,'ct','CT completed',25)}${clk(p,'rep','CT reported',45)}${clk(p,'needle','Thrombolysis started',60)}
+  <p class="s" style="border-top:1px solid var(--line);padding-top:10px">Minutes from arrival. The dark line marks the target. ${[['code','Code Stroke'],...(E||st.t.punct?[['punct','EVT puncture']]:[]),['swallow','Swallow screen'],...(st.dec&&(L||E)||st.t.ct24?[['ct24','24 hour CT']]:[])].map(([k,l])=>`<button class="lnk" style="min-height:32px" data-a="${st.t[k]?'sedit':'stime'}" data-id="${k}" ${can(CLI)?'':'disabled'}>${l}: ${st.t[k]?clock(st.t[k]):'record now'}</button>`).join(' ')}</p></section>
+  <section><h2>Stroke assessment</h2>${rows.map(([l,x,a,ro,b])=>`<div class="li"><div><h3>${l}</h3><p class="s" style="color:var(--ink)">${x}</p></div><button data-a="${a}" ${can(ro)?'':'disabled'}>${b||'Open'}</button></div>`).join('')}
+  <p class="s" style="border-top:1px solid var(--line);padding-top:12px">The checklist comes from a draft pathway that is not yet approved. The app shows no doses and recommends no treatment.</p></section>
+  ${st.dec&&st.dec.type!=='exit'?`<section><h2>What the pathway lists next</h2><ul style="list-style:disc;padding-left:20px;margin-top:6px">${(L||E?['NIHSS and vital signs every 15 min for 2 hours, every 30 min for 6 hours, then hourly to 24 hours','BP at or below 180/105 for 24 hours','Repeat CT at 24 hours'+(L?', before any antithrombotic. None for the first 24 hours':''),...(L?['Sudden worsening: stop the infusion, call the consultant, urgent CT. Watch for swelling of tongue or lips']:['Antithrombotics as the neuro-interventionist orders'])]:['Antiplatelet plan as the neurology consultant decides','Sudden worsening: call the consultant, urgent CT']).map(x=>`<li>${x}</li>`).join('')}<li>Swallow screen before anything by mouth</li></ul></section>`:''}`;
+}
+function tabNow(p){
+  const v=p.vit,{d}=alertOf(p),dec=d&&p.decision;
+  return nextCard(p)+(dec?`<section><h2>${DEC[dec.action]}</h2><p>${esc(dec.who)}, ${stamp(dec.t)}${dec.reason?'. Reason: '+esc(dec.reason):''}</p>${dec.why?`<p style="white-space:pre-wrap">${esc(dec.why)}</p>`:''}${can(PHY)?'<button class="txt" style="margin-left:-8px" data-a="change">Change decision</button>':''}</section>`:'')+(p.st?(p.st.dec?`<section><h2>${SDEC[p.st.dec.type]}</h2><p>Recorded ${stamp(p.st.dec.t)} by ${esc(p.st.dec.who)}.${p.st.dec.er?` ER consultant: ${esc(p.st.dec.er)}. Neurology consultant: ${esc(p.st.dec.neuro)}.`:''}</p>${p.st.dec.why?`<p style="white-space:pre-wrap">${esc(p.st.dec.why)}</p>`:''}${can(PHY)?'<button class="txt" style="margin-left:-8px" data-a="sdec">Change decision</button>':''}</section>`:'')+strokeView(p):'')+(p.ev?dkaView(p):'')+
+  `<section><h2 style="margin-bottom:12px">Vital signs <small>${v?clock(v.at):''}</small></h2>${v?`<div class="vit n">${[['Heart rate',v.hr,'/min'],['Blood pressure',v.bp,'mmHg'],['Resp. rate',v.rr,'/min'],['Temperature',v.t,'°C'],['SpO₂',v.o,'%']].map(([l,x,u])=>`<div><small>${l}</small><strong>${x}</strong><small>${u}</small></div>`).join('')}</div>`:'<p class="s">None recorded.</p>'}</section>
+  <section><h2 style="margin-bottom:10px">Background</h2><dl class="kv"><dt>Complaint</dt><dd>${esc(p.complaint)}</dd>${p.symptoms?`<dt>Symptoms</dt><dd>${esc(p.symptoms)}</dd>`:''}<dt>History</dt><dd>${esc(p.history)}</dd><dt>Medications</dt><dd>${esc(p.meds)}</dd><dt>Allergies</dt><dd class="${p.allergy==='ALLERGY_PRESENT'?'r':''}">${ALG[p.allergy]}${p.allergies?': '+esc(p.allergies):''}</dd><dt>Physician</dt><dd>${esc(p.physician)}</dd></dl></section>`;
+}
+function tabResults(p){
+  const h=p.hist.slice(-3);
+  return(p.reports.length?`<section><h2>Reports</h2>${p.reports.map(r=>`<div class="li"><div><h3>${r.name}</h3><span class="s">${clock(r.at)} · ${r.src} · ${RST[r.status]}</span></div><b class="${r.sev==='CRITICAL'?'r':r.sev==='REVIEW'?'a':'s'}">${{CRITICAL:'Critical',REVIEW:'For review',NORMAL:'Normal'}[r.sev]}</b><button data-a="result" data-id="${r.id}">Open</button></div>`).join('')}</section>`:'')+
+  (p.ev?`<section><h2 style="margin-bottom:10px">Laboratory values</h2><div class="scroll"><table class="n"><thead><tr><th>Test</th><th>Now</th>${h.slice().reverse().map(x=>`<th>${clock(x.t)}</th>`).join('')}</tr></thead><tbody>${Object.keys(KEY).map(k=>`<tr><td>${KEY[k]}</td><td><b class="${p.ev[k]?'':'a'}">${fmt(k,p.ev[k])}</b> <small>${unit(k,p.ev[k])}</small></td>${h.slice().reverse().map(x=>`<td>${x.ev[k]?fmt(k,x.ev[k]):'Missing'}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="s" style="margin-top:10px">${h.length?'Earlier columns show previous results by the time they were replaced.':'Only one set of results so far. Earlier values will appear beside new ones.'}</p></section>`:'')||'<p class="empty">No results yet.</p>';
+}
+function tabRecord(p){
+  const D=S.dr[p.id]||{},types=S.role==='Triage Nurse'?['Triage','Vitals','Nursing']:S.role==='ED Nurse'?['Nursing','Triage','Vitals','Checklist','Medication Documentation','Handover']:NOTES,ev=S.log.filter(l=>l.p===p.id);
+  return`<section><h2>Tasks</h2>${p.tasks.map(t=>{const ok=!t.done&&(t.role===S.role||S.role==='ED Consultant');return`<div class="li">${t.done?'':`<button class="chk" data-a="task" data-id="${t.id}" aria-label="Mark done: ${esc(t.t)}" ${ok?'':'disabled'}>✓</button>`}<div><span${t.done?' style="color:var(--mute)"':''}>${esc(t.t)}</span><br><span class="s">${t.done?`Done ${clock(t.done)} by ${esc(t.by)}${t.why?'. Override: '+esc(t.why):''}`:'For '+t.role}</span></div></div>`}).join('')}</section>
+  <section><h2 style="margin-bottom:10px">Notes</h2>${can(CLI)?`<div style="display:grid;gap:12px"><label>Type<select id="ntype" data-d="ntype" ${D.nid?'disabled':''}>${opts(types,D.ntype)}</select></label><label>Note<textarea id="note" data-d="note" maxlength="8000">${esc(D.note)}</textarea></label><div class="row"><button class="pri" data-a="note" data-v="COMPLETED">Complete note</button><button data-a="note" data-v="DRAFT">Save draft</button><small>Completed notes are locked.</small></div></div>`:'<p class="s">Your role can read notes but not write them.</p>'}
+  ${p.notes.map(n=>`<div class="li"><div><h3>${esc(n.type)} <small>${n.st==='DRAFT'?'Draft':'Completed'}, ${esc(n.by)}, ${stamp(n.t)}</small></h3><p style="white-space:pre-wrap">${esc(n.x)}</p></div>${n.st==='DRAFT'&&can(CLI)?`<button data-a="editnote" data-id="${n.id}">Edit</button>`:''}</div>`).join('')}</section>
+  ${p.fb.length?`<section><h2>DKA decisions</h2>${p.fb.map(f=>`<div class="li"><div><h3>${DEC[f.action]}</h3><p class="s">${stamp(f.t)}, ${esc(f.who)}, evidence set ${f.rev}${f.reason?'. '+esc(f.reason):''}</p>${f.why?`<p>${esc(f.why)}</p>`:''}</div></div>`).join('')}</section>`:''}
+  ${p.st?.fb.length?`<section><h2>Stroke decisions</h2>${p.st.fb.map(f=>`<div class="li"><div><h3>${SDEC[f.type]}</h3><p class="s">${stamp(f.t)}, ${esc(f.who)}${f.er?`. ER consultant ${esc(f.er)}, neurology consultant ${esc(f.neuro)}`:''}</p>${f.why?`<p>${esc(f.why)}</p>`:''}</div></div>`).join('')}</section>`:''}
+  <section><h2>Timeline</h2>${ev.map(l=>`<div class="li"><div>${esc(l.x)}<br><span class="s">${stamp(l.t)}, ${esc(l.who)}</span></div></div>`).join('')}</section>`;
+}
+function detail(p){
+  if(!p)return'<p class="empty">Choose a patient.</p>';
+  const n=need(p),mv=MOVES[p.status],nr=p.reports.filter(open).length+(p.isNew?1:0),nt=p.tasks.filter(t=>!t.done).length;
+  return`<header class="id"><button class="txt back" data-a="back">‹ Patients</button><div class="who"><span class="bed L${n.l}">${esc(p.bed)}</span><div><h2 dir="auto" style="text-align:left">${esc(p.name)}</h2><div class="meta n"><span>${esc(p.mrn)}</span><span>${p.age}, ${esc(p.sex.toLowerCase())}</span><span>Here ${ago(p.arrival)}</span><span class="${p.allergy==='ALLERGY_PRESENT'?'r':''}" ${p.allergy==='ALLERGY_PRESENT'?'style="font-weight:700"':''}>${ALG[p.allergy]}${p.allergies?': '+esc(p.allergies):''}</span></div></div>
+  <div class="mv row"><label class="sr" for="move">Status</label><select id="move" data-c="move" style="width:auto" ${can(CLI)&&mv.length?'':'disabled'}>${opts([p.status,...mv],p.status)}</select><button data-a="more">More</button></div></div>
+  <div class="tabs" role="tablist">${[['now','Now'],['results','Results'+(nr?' ('+nr+')':'')],['record','Record'+(nt?' ('+nt+')':'')]].map(([k,l])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${S.tab===k}">${l}</button>`).join('')}</div></header>
+  <div class="body">${{now:tabNow,results:tabResults,record:tabRecord}[S.tab](p)}</div>`;
+}
+function patients(){return`<div class="split ${S.one?'one':''}"><div class="pane" id="list"><div class="find"><label class="sr" for="q">Search patients</label><input type="search" id="q" placeholder="Name, bed or MRN" value="${esc(S.q)}" dir="auto"><label class="sr" for="f">Show</label><select id="f" data-c="filter" style="width:124px;flex:none">${opts([['all','Everyone'],['stroke','Stroke'],['dka','DKA alerts'],['mine','My tasks'],...Object.keys(MOVES)],S.f)}</select></div><div id="rows">${list()}</div><div style="padding:16px"><button data-a="new" style="width:100%" ${can(CLI)?'':'disabled'}>Register patient</button></div></div><div class="pane" id="det">${detail(P())}</div></div>`}
+function pathways(){return`<div class="pane"><div class="page"><h2>Four pathways, all awaiting clinical approval</h2><p style="max-width:66ch">No document here makes a decision for you. A physician records every decision. Each document has open questions that a clinical owner must settle first.</p><div class="paths">${S.paths.map(p=>`<article><div><h3 style="font-size:20px">${p.n}</h3><small>${p.s}, ${p.pg} pages</small></div><b class="a">${p.st==='DRAFT'?'Draft':'Under review'}</b><ul>${p.is.map(i=>`<li>${i}</li>`).join('')}</ul>${p.c?`<p>Reviewer: ${esc(p.c)}</p>`:''}${can(GOV)?`<div><button data-a="review" data-id="${p.id}">${p.st==='DRAFT'?'Send to review':'Return to draft'}</button></div>`:''}</article>`).join('')}</div>
+</div></div>`}
+function activity(){
+  const st=Object.keys(MOVES).map(s=>[s,S.pts.filter(p=>p.status===s).length]),mx=Math.max(...st.map(x=>x[1]),1),wait=S.pts.filter(p=>need(p).l===0).length;
+  return`<div class="pane"><div class="page"><h2>${wait?`${wait} patient${wait>1?'s need':' needs'} a decision`:'No patient is waiting for a decision'}</h2><section><h2 style="margin-bottom:12px">Where patients are</h2><div class="flow n">${st.map(([s,c])=>`<div><span>${s}</span><i style="width:${c/mx*100}%"></i><b>${c}</b></div>`).join('')}</div></section>
+  <section><h2>Connections</h2><p class="s">Simulated. No hospital system is connected.</p>${S.con.map(c=>`<div class="li"><div>${c.n}</div><span class="s n">${c.c} simulated message${c.c===1?'':'s'}</span></div>`).join('')}</section>
+  <section><h2>Audit log</h2>${S.log.slice(0,80).map(l=>{const p=S.pts.find(x=>x.id===l.p);return`<div class="li"><div>${esc(l.x)}${p?` <bdi class="s">${esc(p.name)}, ${esc(p.bed)}</bdi>`:''}</div><span class="s">${esc(l.who)}, ${stamp(l.t)}</span></div>`}).join('')}</section></div></div>`;
+}
+let last='';
+function draw(){
+  const k=S.view+S.sel+S.tab,keep={},f=document.activeElement?.id;
+  for(const i of['list','det'])if($(i))keep[i]=$(i).scrollTop;
+  $('main').innerHTML={patients,pathways,activity}[S.view]();
+  if($('list'))$('list').scrollTop=keep.list||0;if($('det')&&k===last)$('det').scrollTop=keep.det||0;last=k;
+  document.querySelectorAll('#top nav button').forEach(b=>b.dataset.v===S.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  $('rolebtn').textContent=S.role;if(f&&$(f)&&f!=='dlg')$(f).focus({preventScroll:true});save();
+}
+let tt;function toast(m,id){$('toast').innerHTML=`<span>${esc(m)}</span>${id?`<button data-a="open" data-id="${id}" style="color:var(--ink)">Open</button>`:''}`;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,id?9000:3500)}
+let sub=null;function ask(t,html,ok,fn,wide){sub=fn;live=null;$('dlg').className=wide?'wide':'';$('dlg').innerHTML=`<form method="dialog"><h2 id="dt" style="font-size:22px">${esc(t)}</h2>${html}<p id="err" class="r" role="alert"></p><div class="row foot">${ok?`<button class="pri" value="ok">${ok}</button>`:''}<button type="button" data-a="close">${!ok||wide===2?'Close':'Cancel'}</button><strong id="tot" role="status"></strong></div></form>`;if(!$('dlg').open)$('dlg').showModal()}
+const D=p=>S.dr[p.id]??={};
+function commit(m,x,p){log(x,p?.id);draw();if(m)toast(m)}
+
+function deliver(p,s){
+  const b=p.ev&&assess(p.ev).outcome;
+  if(p.ev)p.hist.push({t:now(),ev:p.ev,rev:p.rev});
+  p.rev+=p.ev?1:0;p.ev=measure(s);p.isNew=true;p.decision=null;delete S.dr[p.id]?.act;
+  const c=S.con[1];c.c++;c.t=now();log('Laboratory results arrived',p.id);
+  const hit=assess(p.ev).outcome==='CRITERIA_MET'&&b!=='CRITERIA_MET';if(hit)log('DKA criteria met, review required',p.id);
+  draw();toast(hit?`Bed ${p.bed}: DKA criteria met`:`Bed ${p.bed}: new results`,p.id);
+}
+function openResult(p,id){
+  const r=p.reports.find(x=>x.id===id);
+  if(r.status==='RECEIVED'&&can(CLI)){r.status='VIEWED';r.trail.push(['Viewed',S.role,now()]);log('Viewed '+r.name.replace(/^[A-Z](?!C)/,c=>c.toLowerCase()),p.id);draw()}
+  const phy=can(PHY),o=open(r);
+  ask(r.name,`<p>Bed ${esc(p.bed)}, <bdi>${esc(p.name)}</bdi></p><p><b class="${r.sev==='CRITICAL'?'r':''}">${{CRITICAL:'Flagged critical',REVIEW:'Flagged for review',NORMAL:'No flag'}[r.sev]}</b> by ${r.src}. This synthetic report holds no clinical interpretation.</p><dl class="kv"><dt>Received</dt><dd>${stamp(r.at)}</dd>${r.trail.map(([a,w,t,x])=>`<dt>${a}</dt><dd>${esc(w)}, ${clock(t)}${x?'<br>'+esc(x):''}</dd>`).join('')}</dl>${phy?`${o?'':`<label>Action taken<textarea id="ract"></textarea></label>`}`:'<p class="s">Only physicians can acknowledge results.</p>'}${phy&&o&&r.status!=='ESCALATED'?`<details><summary style="min-height:44px;cursor:pointer;color:var(--act)">Escalate instead</summary><label>Reason<textarea id="resc"></textarea></label><button type="button" data-a="esc" data-id="${r.id}" style="margin-top:8px">Record escalation</button><p class="s">Recorded here only. Nobody is paged.</p></details>`:''}`,
+  phy?(o?'Acknowledge':'Save action'):'',()=>{
+    if(o){r.status='ACKNOWLEDGED';r.trail.push(['Acknowledged',S.role,now()]);commit('Result acknowledged','Acknowledged a result',p);return}
+    const x=$('ract').value.trim();if(!x)return'Write the action you took.';
+    r.status='ACTION_DOCUMENTED';r.trail.push(['Action',S.role,now(),x]);commit('Action saved','Documented an action: '+x,p)});
+}
+function summary(p){const{a,alert,d}=alertOf(p),v=p.vit;return[`Bed ${p.bed}: ${p.name}, ${p.age}, ${p.sex.toLowerCase()}, ${p.mrn}`,`Complaint: ${p.complaint}. Status: ${p.status}. Here ${ago(p.arrival)}.`,`${ALG[p.allergy]}${p.allergies?': '+p.allergies:''}. Medications: ${p.meds}.`,v?`Vital signs ${clock(v.at)}: HR ${v.hr}, BP ${v.bp}, RR ${v.rr}, T ${v.t}, SpO₂ ${v.o}%.`:'No vital signs.',a?`Labs: ${Object.keys(KEY).filter(k=>p.ev[k]).map(k=>KEY[k]+' '+fmt(k,p.ev[k])+(unit(k,p.ev[k])?' '+unit(k,p.ev[k]):'')).join(', ')}.`:'',a?`DKA: ${d?DEC[d]+' by '+p.decision.who:{MET:'criteria met, physician decision pending',SUSPECTED:'suspected, data incomplete',NONE:'not established from current data'}[alert]}.`:'',p.st?`Stroke: last known well ${typeof p.st.lkw==='number'?stamp(p.st.lkw):p.st.lkw||'not recorded'}; NIHSS ${p.st.nihs[0]?p.st.nihs[0].s+' at '+clock(p.st.nihs[0].t):'not scored'}; CT ${p.st.ct?CTR[p.st.ct].toLowerCase():'result not recorded'}; CTA ${p.st.cta?CTA[p.st.cta].toLowerCase():'not recorded'}; ${p.st.t.needle?'needle time '+clock(p.st.t.needle)+'; ':''}decision ${p.st.dec?SDEC[p.st.dec.type]:'pending'}; swallow screen ${p.st.t.swallow?clock(p.st.t.swallow):'not recorded'}.`:'',`Open reports: ${p.reports.filter(open).length}. Open tasks: ${p.tasks.filter(t=>!t.done).map(t=>t.t).join('; ')||'none'}.`,'Synthetic demonstration data. No diagnosis or treatment advice generated.'].filter(Boolean).join('\n')}
+
+const TN={triage:'Triage',code:'Code Stroke activation',doc:'Physician seen',ct:'CT completion',rep:'CT report',needle:'Needle time',punct:'EVT puncture',swallow:'Swallow screen',ct24:'24 hour CT'};
+const loc=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+const yn=(g,l,v,note)=>`<fieldset class="q"><legend>${l}</legend><div class="o">${[['y','Yes'],['n','No']].map(([k,t])=>`<label><input type="radio" name="${g}" value="${k}" data-g="${g}" ${v===k?'checked':''}>${t}</label>`).join('')}</div>${note?`<p class="s">${note}</p>`:''}</fieldset>`;
+const tot=(p,k,l)=>{const v=p.st[k],n=Object.keys(v).length;return n<l.length?`${n} of ${l.length} answered`:`Total ${Object.values(v).reduce((a,b)=>a+ +b,0)}`};
+let live=null;
+function scale(p,k,l,name,max,note,fn){
+  ask(name,`<p class="s">${note}</p>${l.map(([i,t,o])=>`<fieldset class="q many"><legend><b>${k==='nih'?i+'. ':''}${t}</b></legend><div class="o">${o.map((x,j)=>`<label><input type="radio" name="${k}.${i}" value="${j}" data-g="${k}.${i}" ${p.st[k][i]===String(j)?'checked':''}><b class="n">${j}</b> ${x}</label>`).join('')}</div></fieldset>`).join('')}`,'Save score',()=>Object.keys(p.st[k]).length<l.length?'Answer every item. A missing item is not a zero. Your answers are kept if you close.':fn(Object.values(p.st[k]).reduce((a,b)=>a+ +b,0)),2);
+  live=()=>$('tot').textContent=tot(p,k,l)+(Object.keys(p.st[k]).length===l.length?' of '+max:'');live();
+}
+const dark=()=>{const c=getComputedStyle(document.body).colorScheme;return c==='dark'||(c!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches)};
+const modeUI=()=>{const d=dark(),l='Switch to '+(d?'light':'dark')+' mode';$('moon').style.display=d?'none':'';$('sun').style.display=d?'':'none';$('modebtn').setAttribute('aria-label',l);$('modebtn').title=l};
+const themeWatch=new MutationObserver(modeUI);themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-mode','style','class']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',modeUI);modeUI();
+const A={
+  mode:()=>{const m=dark()?'light':'dark';document.documentElement.dataset.mode=m;try{localStorage.setItem('erlytic-mode',m)}catch{}},
+  view:e=>{S.view=e.v;S.doc=null;S.one=false;history.replaceState(null,'','#'+e.v);draw()},
+  open:e=>{S.doc=null;S.sel=e.id;S.view='patients';S.tab='now';S.one=true;$('toast').hidden=true;draw();$('det').scrollTop=0},
+  back:()=>{S.one=false;draw()},tab:e=>{S.tab=e.v;draw();$('det').scrollTop=0},clear:()=>{S.q='';S.f='all';draw()},
+  close:()=>$('dlg').close(),
+  pick:e=>{D(P()).act=e.v;draw()},pickfrom:()=>{D(P()).act='evaluate';draw()},
+  decide:()=>{const p=P(),d=D(p),{a,d:was}=alertOf(p);if(!d.act||!can(PHY))return;
+    if(d.act==='confirm'&&a.outcome!=='CRITERIA_MET')return toast('All three criteria must be met before confirming.');
+    if(d.act==='disagree'&&!REASONS.includes(d.reason))return toast('Choose a reason for disagreeing.');
+    if(was===d.act)return toast('This decision is already recorded.');
+    const f={action:d.act,rev:p.rev,t:now(),who:S.role,reason:d.act==='disagree'?d.reason:'',why:(d.why||'').trim()};
+    p.decision=f;p.fb.unshift(f);p.isNew=false;d.act=d.reason=d.why='';commit('Decision recorded',DEC[f.action]+(f.reason?': '+f.reason:''),p)},
+  change:()=>{const p=P(),{a}=alertOf(p);ask('Change decision',`<p>The earlier decision stays in the record.</p><label>Decision<select id="cd">${opts([...(a.outcome==='CRITERIA_MET'?[['confirm','Confirm DKA']]:[]),['disagree','Disagree'],['evaluate','Evaluate further']].filter(o=>o[0]!==p.decision.action))}</select></label><label>Reason, if you disagree<select id="cr"><option value="">Choose a reason</option>${opts(REASONS)}</select></label><label>Explanation (optional)<textarea id="cw"></textarea></label>`,'Record decision',()=>{const v=$('cd').value,r=$('cr').value;if(v==='disagree'&&!r)return'Choose a reason for disagreeing.';Object.assign(D(p),{act:v,reason:r,why:$('cw').value});A.decide()})},
+  seen:()=>{const p=P();p.isNew=false;commit('Marked reviewed','Reviewed new results',p)},
+  task:e=>{const p=P(),t=p.tasks.find(x=>x.id===e.id),fin=w=>{t.done=now();t.by=S.role;t.why=w;commit('Task done','Completed task: '+t.t+(w?' (override: '+w+')':''),p)};
+    if(t.role===S.role)return fin('');if(S.role==='ED Consultant')ask('Complete another role’s task',`<p>${esc(t.t)} belongs to ${t.role}.</p><label>Override reason<textarea id="ov"></textarea></label>`,'Complete task',()=>{const w=$('ov').value.trim();if(!w)return'An override needs a reason.';fin(w)})},
+  result:e=>openResult(P(),e.id),
+  esc:e=>{const p=P(),r=p.reports.find(x=>x.id===e.id),x=$('resc').value.trim();if(!x){$('err').textContent='Write a reason for escalating.';return}r.status='ESCALATED';r.trail.push(['Escalated',S.role,now(),x]);$('dlg').close();commit('Escalation recorded','Escalated a result: '+x,p)},
+  note:e=>{const p=P(),d=D(p),x=(d.note||'').trim();if(!x)return toast('Write the note first.');let n=p.notes.find(n=>n.id===d.nid);if(!n){n={id:uid(),type:$('ntype').value};p.notes.unshift(n)}Object.assign(n,{x,st:e.v,by:S.role,t:now()});d.note='';d.nid='';commit(e.v==='DRAFT'?'Draft saved':'Note completed',(e.v==='DRAFT'?'Saved draft note: ':'Completed note: ')+n.type,p)},
+  editnote:e=>{const p=P(),n=p.notes.find(x=>x.id===e.id);Object.assign(D(p),{nid:n.id,note:n.x,ntype:n.type});draw();$('note').focus()},
+  more:()=>{const p=P();ask('Patient options',`<label>Bed<input id="nb" value="${esc(p.bed)}" ${can(CLI)?'':'disabled'}></label><div><b>Handover summary</b><pre id="sum" dir="auto">${esc(summary(p))}</pre></div><button type="button" data-a="copy">Copy summary</button>${!p.st&&can(CLI)?'<button type="button" data-a="sstart">Start stroke assessment</button>':''}`,can(CLI)?'Save bed':'',()=>{const b=$('nb').value.trim();if(!b)return'Enter a bed.';if(b!==p.bed){p.bed=b;commit('Bed updated','Moved to bed '+b,p)}})},
+  copy:async()=>{try{await navigator.clipboard.writeText($('sum').textContent);$('err').textContent='';toast('Summary copied');document.querySelector('[data-a=copy]').textContent='Copied'}catch{$('err').textContent='Copying is blocked here. Select the text instead.'}},
+  role:()=>ask('Demo role',`<p class="s">Roles change what you can do. This is not a sign-in.</p><label>Role<select id="rl">${opts(ROLES,S.role)}</select></label>`,'Switch role',()=>{S.role=$('rl').value;commit('Now acting as '+S.role,'Switched demo role')}),
+  new:()=>ask('Register patient',`<p class="s">Use invented details only.</p><label>Name<input id="pn" dir="auto"></label><div class="two"><label>Age<input id="pa" inputmode="numeric"></label><label>Sex<select id="ps">${opts(['Not specified','Female','Male'])}</select></label></div><label>Complaint<input id="pc"></label><label>Bed<input id="pb" value="WAIT"></label>`,'Register',()=>{const n=$('pn').value.trim(),c=$('pc').value.trim(),a=$('pa').value.trim();if(!n||!c)return'Name and complaint are required.';if(!/^\d+$/.test(a)||+a>130)return'Age must be a whole number from 0 to 130.';const p=gen([n,+a,$('ps').value,c,$('pb').value.trim()||'WAIT','Waiting for triage',0,'',null,S.pts.length]);p.vit=null;p.physician='Unassigned';S.pts.push(p);S.sel=p.id;S.one=true;S.tab='now';commit('Patient registered','Patient registered',p)}),
+  controls:()=>{const p=P();ask('Simulate events',`<p class="s">Sends synthetic events to bed ${esc(p.bed)}, <bdi>${esc(p.name)}</bdi>.</p><label>Laboratory values<select id="sc">${opts(Object.entries(SCN))}</select></label><button type="button" data-a="sim" ${can(SIM)?'':'disabled'}>Deliver values</button><div class="two"><label>Report<select id="sk">${opts(['Laboratory','Imaging','ECG'])}</select></label><label>Flag<select id="sv">${opts([['CRITICAL','Critical'],['REVIEW','For review'],['NORMAL','Normal']])}</select></label></div><button type="button" data-a="simrep" ${can(SIM)?'':'disabled'}>Deliver report</button><div class="row"><button type="button" data-a="simvit" ${can(SIM)?'':'disabled'}>Record vital signs</button><button type="button" data-a="simarr">New arrival</button></div><button type="button" class="txt" data-a="reset" style="justify-self:start">Reset demo data</button>`)},
+  sim:()=>{const s=$('sc').value;$('dlg').close();deliver(P(),s)},
+  simrep:()=>{const p=P(),r=report($('sk').value,$('sv').value,S.role);$('dlg').close();p.reports.unshift(r);if(MOVES[p.status].includes('Results available'))p.status='Results available';const c=S.con.find(c=>c.n===r.src);c.c++;log(r.name+' arrived',p.id);draw();toast(`Bed ${p.bed}: new ${r.kind==='ECG'?'ECG':r.kind.toLowerCase()} report`,p.id)},
+  simvit:()=>{const p=P();$('dlg').close();p.vit={hr:108,bp:'116/72',rr:24,t:37.2,o:98,at:now()};commit('Vital signs recorded','Recorded vital signs',p)},
+  simarr:()=>{$('dlg').close();const p=dka(S.pts.filter(x=>x.mrn.startsWith('SYN')).length,'incomplete');p.arrival=now();S.pts.push(p);log('Patient arrived',p.id);draw();toast(`Bed ${p.bed}: new arrival`,p.id)},
+  reset:()=>ask('Reset demo data?','<p>All decisions, notes and new patients will be removed.</p>','Reset',()=>{S=fresh();draw();toast('Demo data reset')}),
+  sstart:()=>{const p=P();$('dlg').close();p.st=blank();S.tab='now';commit('Stroke assessment started','Started stroke assessment',p);$('det').scrollTop=0},
+  stime:e=>{const p=P(),k=e.id;if(!can(CLI)||p.st.t[k])return;if(k==='needle'&&!['lysis','both'].includes(p.st.dec?.type))return toast('Record a thrombolysis decision first.');p.st.t[k]=now();commit(TN[k]+' recorded',TN[k]+' recorded',p)},
+  sedit:e=>{const p=P(),k=e.id;ask('Edit time: '+TN[k],`<label>Time<input type="datetime-local" id="et" value="${loc(p.st.t[k])}"></label><p class="s">Arrived ${stamp(p.arrival)}.</p>`,'Save time',()=>{const t=new Date($('et').value).getTime();if(!t)return'Enter a date and time.';if(t>now()+6e4)return'The time cannot be in the future.';if(t<p.arrival-6e4)return'The time cannot be before arrival.';p.st.t[k]=t;commit('Time updated',TN[k]+' changed to '+stamp(t),p)})},
+  striage:()=>{const p=P(),st=p.st,u=st.lkw==='unknown';ask('Stroke triage',`${BF.map(b=>yn('bf.'+b[0],`<b>${b[1]}</b>: ${b[2]}`,st.bf[b[0]])).join('')}<label>Last known well<input type="datetime-local" id="lk" value="${typeof st.lkw==='number'?loc(st.lkw):''}"></label><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="lu" style="width:22px;height:22px;min-height:0;margin:0" ${u?'checked':''}>Unknown, or woke with symptoms</label><div class="two"><label>Glucose, mg/dL<input id="sg" inputmode="decimal" value="${esc(st.gl)}"></label><label>Blood pressure<input id="sb" placeholder="168/92" value="${esc(st.bp)}"></label></div>`,'Save triage',()=>{
+    const l=$('lu').checked?'unknown':$('lk').value?new Date($('lk').value).getTime():null,g=$('sg').value.trim(),b=$('sb').value.trim();
+    if(typeof l==='number'&&(!l||l>now()+6e4))return'Last known well cannot be in the future.';if(g&&!(+g>0&&+g<2000))return'Glucose must be a number in mg/dL.';if(b&&!/^\d{2,3}\/\d{2,3}$/.test(b))return'Write blood pressure like 168/92.';
+    if(l!==st.lkw&&!(typeof l==='number'&&typeof st.lkw==='number'&&Math.abs(l-st.lkw)<6e4)){st.lkw=l;st.mod=now()}st.gl=g;if(b&&b!==st.bp){st.bp=b;p.vit={...(p.vit||{hr:'–',rr:'–',t:'–',o:'–'}),bp:b,at:now()}}st.t.triage??=now();commit('Triage saved','Saved stroke triage: glucose '+(g||'not recorded')+', BP '+(st.bp||'not recorded'),p)})},
+  sphy:()=>{const p=P(),st=p.st;ask('Physician assessment',`${yn('dis','Is the deficit disabling? It affects daily function, walking, speech, vision or the dominant hand.',st.dis)}<label>Function before this stroke (mRS)<select id="mr">${opts([['','Not recorded'],['0','0: no symptoms'],['1','1: no significant disability'],['2','2: slight disability'],['3','3: moderate, walks alone'],['4','4: moderately severe'],['5','5: severe, bedridden']],st.mrs)}</select></label><label>Blood thinners and last dose<input id="dr" value="${esc(st.drug)}"></label>`,'Save',()=>{st.mrs=$('mr').value;st.drug=$('dr').value.trim();commit('Assessment saved','Saved stroke physician assessment',p)})},
+  snih:()=>{const p=P();scale(p,'nih',NIH,'NIHSS',42,'Score what the patient does. ',t=>{p.st.nihs.unshift({t:now(),s:t,by:S.role});p.st.nih={};commit('NIHSS '+t+' recorded','NIHSS recorded: '+t,p)})},
+  sfe:()=>{const p=P();scale(p,'fe',FE,'FAST-ED',9,'Optional screening score.',t=>commit('FAST-ED '+t+' recorded','FAST-ED recorded: '+t,p))},
+  simg:()=>{const p=P(),st=p.st;ask('Imaging results',`<label>CT brain<select id="ic">${opts([['','Not recorded'],...Object.entries(CTR)],st.ct)}</select></label><label>ASPECTS from the radiologist<select id="ia">${opts([['','Not reported'],...Array.from({length:11},(_,i)=>String(i))],st.aspects)}</select></label><label>CT angiography<select id="iv">${opts([['','Not reported'],...Object.entries(CTA)],st.cta)}</select></label><label>Perfusion or MRI mismatch<select id="ip">${opts([['','Not done'],['y','Mismatch present'],['n','No mismatch']],st.perf)}</select></label>`,'Save results',()=>{
+    const n=[$('ic').value,$('ia').value,$('iv').value,$('ip').value],o=[st.ct,st.aspects,st.cta,st.perf];if(n.join()===o.join())return;[st.ct,st.aspects,st.cta,st.perf]=n;st.mod=now();if(n[0])st.t.ct??=now();commit('Imaging saved','Saved stroke imaging: '+(n[0]?CTR[n[0]]:'CT not recorded')+(n[2]?', '+CTA[n[2]]:''),p)})},
+  sexc:()=>{const p=P(),st=p.st,c=strokeCheck(st,p.age),auto={late:'Filled from last known well',haem:'Filled from the CT result'};
+    ask('Thrombolysis exclusion checklist',`<p>Answers save as you tap. Leave a question blank if you do not know.</p><p class="s">Recorded: glucose ${esc(st.gl)||'none'} mg/dL, BP ${esc(st.bp)||'none'}, NIHSS ${st.nihs[0]?.s??'none'}, blood thinners: ${esc(st.drug)||'not recorded'}.</p>${yn('isch','<b>Ischaemic stroke with a measurable deficit</b>',st.isch)}<h3>Absolute exclusions</h3><div>${ABS.map(a=>auto[a[0]]?`<div class="q"><span>${a[1]}</span><b class="${c.v[a[0]]==='y'?'r':''}">${{y:'Yes',n:'No'}[c.v[a[0]]]||'Not known'}</b><p class="s">${auto[a[0]]}</p></div>`:yn('abs.'+a[0],a[1],st.abs[a[0]],a[2])).join('')}</div><h3>Relative contraindications</h3><div>${REL.map(a=>yn('rel.'+a[0],a[1],st.rel[a[0]],a[2])).join('')}</div>`,'Done',()=>{const k=strokeCheck(st,p.age);commit('Checklist saved',`Updated exclusion checklist: ${k.yes.length} absolute present, ${k.open.length} unanswered`,p)},2)},
+  sdec:()=>{const p=P(),st=p.st,c=strokeCheck(st,p.age),x=st.dec||{};
+    ask('Reperfusion decision',`<div class="${c.yes.length||c.open.length?'warn':''}"><p>${c.yes.length?'<b>Absolute exclusion recorded:</b> '+c.yes.map(a=>a[1]).join('; ')+'.':c.open.length?`<b>${c.open.length} absolute exclusion question${c.open.length>1?'s':''} unanswered.</b>`:'All 15 absolute exclusions answered, none present.'}</p>${c.rel.length?`<p>Relative contraindications: ${c.rel.map(a=>a[1]).join('; ')}.</p>`:c.relOpen.length?`<p>${c.relOpen.length} relative questions unanswered.</p>`:''}</div>
+    <p class="s">CT: ${st.ct?CTR[st.ct]:'not recorded'}. CTA: ${st.cta?CTA[st.cta]:'not reported'}. ASPECTS ${st.aspects||'not reported'}. NIHSS ${st.nihs[0]?.s??'not scored'}. mRS ${st.mrs||'not recorded'}.</p>
+    <label>Decision<select id="dt1">${opts([['','Choose a decision'],...Object.entries(SDEC)],'')}</select></label><div class="two"><label>ER consultant, name or ID<input id="de" value="${esc(x.er)}"></label><label>Neurology consultant, name or ID<input id="dn" value="${esc(x.neuro)}"></label></div><label>Reason or explanation<textarea id="dw"></textarea></label><p class="s">Both names are required for thrombolysis or EVT. An exclusion for thrombolysis does not exclude EVT.</p>`,'Record decision',()=>{
+      const d={type:$('dt1').value,er:$('de').value.trim(),neuro:$('dn').value.trim(),why:$('dw').value.trim()},er=decisionBlock(st,p.age,d);if(er)return er;
+      if(['none','exit'].includes(d.type))d.er=d.neuro='';Object.assign(d,{t:now(),who:S.role});st.dec=d;st.fb.unshift(d);commit('Decision recorded','Stroke decision: '+SDEC[d.type]+(d.why?'. '+d.why:''),p)},1)},
+  review:e=>{const x=S.paths.find(p=>p.id===e.id),to=x.st==='DRAFT'?'UNDER_REVIEW':'DRAFT';ask(to==='DRAFT'?'Return to draft':'Send to review',`<p>${x.n}</p><label>Comment<textarea id="rc"></textarea></label><p class="s">Activation is not available in this demonstration.</p>`,'Save',()=>{x.st=to;x.c=$('rc').value.trim();commit('Pathway updated',`${x.n}: ${to==='DRAFT'?'returned to draft':'sent to review'}`)})}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset)});
+$('dlg').addEventListener('submit',e=>{e.preventDefault();const f=sub,html=$('dlg').firstChild;const er=f?.();if(er){$('err').textContent=er;return}if($('dlg').firstChild===html)$('dlg').close()});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){S.q=t.value;$('rows').innerHTML=list();save()}else if(t.dataset.d&&t.tagName==='TEXTAREA'){D(P())[t.dataset.d]=t.value;save()}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.g){const st=P().st,[a,b]=t.dataset.g.split('.');if(b)st[a][b]=t.value;else st[a]=t.value;if(['abs','rel','isch','dis'].includes(a))st.mod=now();live?.();draw();return}
+  if(t.dataset.c==='filter'){S.f=t.value;draw()}
+  else if(t.dataset.c==='move'){const p=P();if(MOVES[p.status].includes(t.value)){p.status=t.value;commit('Status updated','Status changed to '+t.value,p)}}
+  else if(t.dataset.d==='act2'){D(P()).act=t.value;draw()}
+  else if(t.dataset.d&&t.tagName==='SELECT'){D(P())[t.dataset.d]=t.value;save()}});
+const route=()=>{const h=location.hash.slice(1);if(['patients','pathways','activity'].includes(h)&&h!==S.view){S.view=h;S.doc=null;draw()}};
+addEventListener('hashchange',route);
+function start(d){
+  if(d&&d.v===1)S=d;else{try{const x=JSON.parse(localStorage.getItem(KS));if(x&&x.v===1)S=x}catch{}}
+  if(!S)S=fresh();migrate();draw();route();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+setInterval(()=>{if(S.view==='patients'&&!$('dlg').open&&!/TEXTAREA|SELECT|INPUT/.test(document.activeElement?.tagName))draw()},60000);
+}
+</script>
+<script>{const lab=()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex].textContent}};const mo=new MutationObserver(lab);mo.observe(document.getElementById('main'),{childList:true});lab()}</script>
+<style>@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:14px}}</style>
+</body>
+</html>
